@@ -8,7 +8,7 @@ PL-3 project (idea 3) in **F#** + **Windows Forms**.
 
 ```
 dotnet build
-dotnet run --project StudentGrades.fsproj
+dotnet run --project StudentGrades
 ```
 
 Demo accounts: `admin / admin123` (Admin), `viewer / viewer123` (Viewer).
@@ -21,6 +21,6 @@ Demo accounts: `admin / admin123` (Admin), `viewer / viewer123` (Viewer).
 | Sara | Repository, Storage |
 | Aya | StudentStats, StudentDialog |
 | Asmaa | ClassStats |
-| Donia | Validation, Auth, LoginForm |
+| Dania | Validation, Auth, LoginForm |
 | Haidy | MainForm |
 | Maha | ReportsForm, Tests, DEMO.md |
