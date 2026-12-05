@@ -71,13 +71,19 @@ let create (user: User) : Form =
     [ addBtn; editBtn; deleteBtn; reportsBtn; saveBtn ]
     |> List.iter (fun b -> buttonPanel.Controls.Add b)
 
+    // Viewer is read-only: disable the editing buttons (the handlers also re-check)
+    let canEdit = Auth.canModify user.Role
+    [ addBtn; editBtn; deleteBtn ]
+    |> List.iter (fun b -> b.Enabled <- canEdit)
+
     /// Fills the grid from any list of students
     let showStudents (list: Student list) =
         grid.Rows.Clear()
         list
         |> StudentStats.summarizeAll
         |> List.iter (fun s -> grid.Rows.Add(toRow s) |> ignore)
-
+        grid.CurrentCell <- null
+        grid.ClearSelection()
     /// Redraws the grid from the current list, keeping the active search text
     let refresh () =
         students.Value
@@ -124,12 +130,23 @@ let create (user: User) : Form =
                     | Ok updated -> applyChange updated
                     | Error msg -> showError msg)
 
+    saveBtn.Click.Add(fun _ ->
+        match Storage.saveStudents Storage.defaultPath students.Value with
+        | Ok () ->
+            MessageBox.Show("Saved successfully.", "Save", MessageBoxButtons.OK, MessageBoxIcon.Information) |> ignore
+        | Error msg -> showError msg)
+
     reportsBtn.Click.Add(fun _ -> ReportsForm.show students.Value)
 
     form.Controls.Add grid
     form.Controls.Add buttonPanel
     form.Controls.Add searchBox
     form.Controls.Add header
+
+    // The grid selects the first row when the window opens, so clear it after the form is shown
+    form.Shown.Add(fun _ ->
+        grid.CurrentCell <- null
+        grid.ClearSelection())
 
     refresh ()
     form
