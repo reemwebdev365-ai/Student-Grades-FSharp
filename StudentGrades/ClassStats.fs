@@ -5,40 +5,116 @@
 // Task:     Class statistics: class average, pass/fail counts and rates, highest/lowest grade, subject stats, letter distribution, compute.
 // Branch:   feature/asmaa-class-stats
 // Contract: signatures are fixed by the team plan, section 5. Do not change them.
-// Mocks:    Replace each MOCK body, remove its // MOCK line. Run: git grep -n MOCK ClassStats.fs  (must be empty before the final PR)
+// Status:   All placeholder implementations have been completed.
 // ============================================================
 
 module ClassStats
-
 open Models
 
-// MOCK
-let classAverage (students: Student list) : float = 0.0
+// Class average
+let classAverage (students: Student list) : float =
+    match students with
+    | [] -> 0.0
+    | _ ->
+        students
+        |> List.averageBy StudentStats.average
 
-// MOCK
-let passFailCounts (students: Student list) : int * int = (0, 0)
+// Number of students who passed and failed
+let passFailCounts (students: Student list) : int * int =
+    let summaries = StudentStats.summarizeAll students
 
-// MOCK
-let passRate (students: Student list) : float = 0.0
+    let passCount =
+        summaries
+        |> List.filter (fun student -> student.Passed)
+        |> List.length
 
-// MOCK
-let failRate (students: Student list) : float = 0.0
+    let failCount = summaries.Length - passCount
 
-// MOCK
-let highestGrade (students: Student list) : (Student * Grade) option = None
+    (passCount, failCount)
 
-// MOCK
-let lowestGrade (students: Student list) : (Student * Grade) option = None
+// Percentage of students who passed
+let passRate (students: Student list) : float =
+    match students with
+    | [] -> 0.0
+    | _ ->
+        let (passCount, _) = passFailCounts students
+        (float passCount / float students.Length) * 100.0
 
-// MOCK
-let subjectStats (students: Student list) : SubjectStats list = []
+// Percentage of students who failed
+let failRate (students: Student list) : float =
+    match students with
+    | [] -> 0.0
+    | _ ->
+        let (_, failCount) = passFailCounts students
+        (float failCount / float students.Length) * 100.0
 
-// MOCK
+// Highest grade in the class
+let highestGrade (students: Student list) : (Student * Grade) option =
+    students
+    |> List.collect (fun student ->
+        student.Grades
+        |> List.map (fun grade -> (student, grade)))
+    |> List.sortByDescending (fun (_, grade) -> grade.Score)
+    |> List.tryHead
+
+// Lowest grade in the class
+let lowestGrade (students: Student list) : (Student * Grade) option =
+    students
+    |> List.collect (fun student ->
+        student.Grades
+        |> List.map (fun grade -> (student, grade)))
+    |> List.sortBy (fun (_, grade) -> grade.Score)
+    |> List.tryHead
+
+// Statistics for every subject
+let subjectStats (students: Student list) : SubjectStats list =
+    students
+    |> List.collect (fun student ->
+        student.Grades
+        |> List.map (fun grade -> (student, grade)))
+    |> List.groupBy (fun (_, grade) -> grade.Subject)
+    |> List.map (fun (subjectName, studentGrades) ->
+        let scores =
+            studentGrades
+            |> List.map (fun (_, grade) -> grade.Score)
+
+        {
+            SubjectName = subjectName
+            SubjectAverage = List.average scores
+            SubjectHighest = List.max scores
+            SubjectLowest = List.min scores
+        })
+
+// Count students in each letter-grade category
 let letterDistribution (students: Student list) : (string * int) list =
-    letters |> List.map (fun l -> (l, 0))
+    let summaries = StudentStats.summarizeAll students
 
-// MOCK
+    letters
+    |> List.map (fun letter ->
+        let count =
+            summaries
+            |> List.filter (fun student -> student.Letter = letter)
+            |> List.length
+
+        (letter, count))
+
+// Calculate all class statistics
 let compute (students: Student list) : ClassStatistics =
-    { StudentCount = students.Length; ClassAverage = 0.0; PassCount = 0; FailCount = 0
-      PassRate = 0.0; FailRate = 0.0; HighestGrade = None; LowestGrade = None
-      TopStudent = None; Subjects = [] }
+    let (passCount, failCount) = passFailCounts students
+
+    let topStudent =
+        StudentStats.rank students
+        |> List.tryHead
+
+    {
+        StudentCount = students.Length
+        ClassAverage = classAverage students
+        PassCount = passCount
+        FailCount = failCount
+        PassRate = passRate students
+        FailRate = failRate students
+        HighestGrade = highestGrade students
+        LowestGrade = lowestGrade students
+        TopStudent = topStudent
+        Subjects = subjectStats students
+    }
