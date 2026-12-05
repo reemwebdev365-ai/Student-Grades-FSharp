@@ -34,7 +34,14 @@ let create (user: User) : Form =
             StartPosition = FormStartPosition.CenterScreen)
 
     // UI state: a ref cell, because a "let mutable" cannot be used inside event handlers
-    let students = ref Storage.sampleStudents
+    let initialStudents =
+        match Storage.loadStudents Storage.defaultPath with
+        | Ok list -> list
+        | Error msg ->
+            MessageBox.Show(msg, "Load error", MessageBoxButtons.OK, MessageBoxIcon.Warning) |> ignore
+            Storage.sampleStudents
+
+    let students = ref initialStudents
 
     let header =
         new Label(
@@ -44,7 +51,13 @@ let create (user: User) : Form =
 
     let searchBox = new TextBox(Dock = DockStyle.Top, PlaceholderText = "Search by name...")
 
-    let grid = new DataGridView(Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false)
+    let grid =
+        new DataGridView(
+            Dock = DockStyle.Fill,
+            ReadOnly = true,
+            AllowUserToAddRows = false,
+            SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+            MultiSelect = false)
     [ "ID"; "Name"; "Average"; "Letter"; "Status" ]
     |> List.iter (fun c -> grid.Columns.Add(c, c) |> ignore)
 
@@ -58,19 +71,59 @@ let create (user: User) : Form =
     [ addBtn; editBtn; deleteBtn; reportsBtn; saveBtn ]
     |> List.iter (fun b -> buttonPanel.Controls.Add b)
 
-    /// Fills the grid from any list of students (the full list now, a search result later)
+    /// Fills the grid from any list of students
     let showStudents (list: Student list) =
         grid.Rows.Clear()
         list
         |> StudentStats.summarizeAll
         |> List.iter (fun s -> grid.Rows.Add(toRow s) |> ignore)
 
-        /// Live search: every time the text changes, filter the full list and refresh the grid
-    searchBox.TextChanged.Add(fun _ ->
+    /// Redraws the grid from the current list, keeping the active search text
+    let refresh () =
         students.Value
         |> Repository.searchByName searchBox.Text
-        |> showStudents)
-    
+        |> showStudents
+
+    let showError (message: string) =
+        MessageBox.Show(message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error) |> ignore
+
+    /// Id of the selected row, or None if nothing is selected
+    let selectedId () : int option =
+        if grid.SelectedRows.Count = 0 then
+            None
+        else
+            match Validation.tryParseId (string grid.SelectedRows.[0].Cells.[0].Value) with
+            | Ok id -> Some id
+            | Error _ -> None
+
+    /// Stores the new list, refreshes the grid, then auto-saves to file
+    let applyChange (updated: Student list) =
+        students.Value <- updated
+        refresh ()
+        match Storage.saveStudents Storage.defaultPath updated with
+        | Ok () -> ()
+        | Error msg -> showError msg
+
+    searchBox.TextChanged.Add(fun _ -> refresh ())
+
+    deleteBtn.Click.Add(fun _ ->
+        if not (Auth.canModify user.Role) then
+            showError "You do not have permission to delete students."
+        else
+            match selectedId () with
+            | None -> showError "Please select a student first."
+            | Some id ->
+                let answer =
+                    MessageBox.Show(
+                        sprintf "Delete student with ID %d?" id,
+                        "Confirm delete",
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Question)
+                if answer = DialogResult.Yes then
+                    match Repository.removeStudent id students.Value with
+                    | Ok updated -> applyChange updated
+                    | Error msg -> showError msg)
+
     reportsBtn.Click.Add(fun _ -> ReportsForm.show students.Value)
 
     form.Controls.Add grid
@@ -78,5 +131,5 @@ let create (user: User) : Form =
     form.Controls.Add searchBox
     form.Controls.Add header
 
-    showStudents students.Value
+    refresh ()
     form
