@@ -8,13 +8,11 @@
 // ============================================================
 
 module Storage
-
 open Models
 open System
 open System.Globalization
 open System.IO
 open System.Text
-
 
 let defaultPath : string =
     System.IO.Path.Combine(System.AppContext.BaseDirectory, "students.csv")
@@ -49,16 +47,19 @@ let private studentToLine (student: Student) =
     String.concat "," ([ string student.Id; encodeText student.Name ] @ gradeFields)
 
 let saveStudents (path: string) (students: Student list) : Result<unit, string> =
-    try
-        let lines =
-            students
-            |> List.map studentToLine
+    if String.IsNullOrWhiteSpace path then
+        Error "File path cannot be empty."
+    else
+        try
+            let lines =
+                students
+                |> List.map studentToLine
 
-        File.WriteAllLines(path, lines)
+            File.WriteAllLines(path, lines)
 
-        Ok ()
-    with ex ->
-        Error $"Could not save students: {ex.Message}"
+            Ok ()
+        with ex ->
+            Error $"Could not save students: {ex.Message}"
 
 let private parseStudentLine (line: string) : Student =
     let fields = line.Split([| ',' |])
@@ -84,16 +85,19 @@ let private parseStudentLine (line: string) : Student =
     { Id = id; Name = name; Grades = grades }
 
 let loadStudents (path: string) : Result<Student list, string> =
-    try
-        if not (File.Exists(path)) then
-            Ok sampleStudents
-        else
-            let students =
-                File.ReadAllLines(path)
-                |> Array.filter (fun line -> not (String.IsNullOrWhiteSpace line))
-                |> Array.map parseStudentLine
-                |> Array.toList
+    if String.IsNullOrWhiteSpace path then
+        Error "File path cannot be empty."
+    else
+        try
+            if not (File.Exists(path)) then
+                Ok sampleStudents
+            else
+                let students =
+                    File.ReadAllLines(path)
+                    |> Array.filter (fun line -> not (String.IsNullOrWhiteSpace line))
+                    |> Array.map parseStudentLine
+                    |> Array.toList
 
-            Ok students
-    with ex ->
-        Error $"Could not load students: {ex.Message}"
+                Ok students
+        with ex ->
+            Error$"Could not load students: {ex.Message}"
