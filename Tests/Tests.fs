@@ -132,3 +132,45 @@ let ``validateScore rejects values outside the range`` () =
     Assert.True(Result.isError (Validation.validateScore (maxScore + 1.0)))
     Assert.True(Result.isError (Validation.validateScore (minScore - 1.0)))
     Assert.True(Result.isOk (Validation.validateScore maxScore))
+
+
+// ---------- Contract tests (consistency between modules) ----------
+
+[<Fact>]
+let ``every sample student passes validateNewStudent`` () =
+    Storage.sampleStudents
+    |> List.iter (fun s ->
+        let others = Storage.sampleStudents |> List.filter (fun o -> o.Id <> s.Id)
+        match Validation.validateNewStudent others s with
+        | Ok _ -> ()
+        | Error e -> failwithf "sample student %d (%s) is invalid: %s" s.Id s.Name e)
+
+[<Fact>]
+let ``sample students has at least six entries`` () =
+    Assert.True(List.length Storage.sampleStudents >= 6)
+
+[<Fact>]
+let ``compute is consistent with passFailCounts and classAverage`` () =
+    let students = [ studentA; studentB ]
+    let stats = ClassStats.compute students
+    let (passed, failed) = ClassStats.passFailCounts students
+    Assert.Equal(passed, stats.PassCount)
+    Assert.Equal(failed, stats.FailCount)
+    Assert.Equal(ClassStats.classAverage students, stats.ClassAverage)
+    Assert.Equal(List.length students, stats.StudentCount)
+
+[<Fact>]
+let ``repository functions do not change the original list`` () =
+    let original = [ studentA; studentB ]
+    let copy = original
+    Repository.addStudent { studentA with Id = 99 } original |> ignore
+    Repository.editStudent { studentA with Name = "Changed" } original |> ignore
+    Repository.removeStudent 1 original |> ignore
+    Assert.Equal<Student list>(copy, original)
+
+
+
+[<Fact>]
+let ``letterDistribution always lists all letters`` () =
+    let labels = ClassStats.letterDistribution [] |> List.map fst
+    Assert.Equal<string list>(letters, labels)

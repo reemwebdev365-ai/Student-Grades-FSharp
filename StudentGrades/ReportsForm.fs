@@ -107,29 +107,58 @@ let buildTitle (text: string) : Label =
         Padding = Padding(10, 6, 0, 0)
     )
 
+let drawDistribution (data: (string * int) list) (g: System.Drawing.Graphics) (width: int) (height: int) : unit =
+    let maxCount = data |> List.map snd |> List.fold max 1
+    let slot = width / List.length data
+    let barWidth = slot - 20
+    let baseline = height - 25
+    let usable = baseline - 25
+    use font = new System.Drawing.Font("Segoe UI", 9.0f)
+    use barBrush = new System.Drawing.SolidBrush(System.Drawing.Color.SteelBlue)
+    use textBrush = new System.Drawing.SolidBrush(System.Drawing.Color.Black)
+    data
+    |> List.iteri (fun i (letter, count) ->
+        let barHeight = count * usable / maxCount
+        let x = i * slot + 10
+        let centerX = float32 (x + barWidth / 2 - 5)
+        g.FillRectangle(barBrush, x, baseline - barHeight, barWidth, barHeight)
+        g.DrawString(string count, font, textBrush, centerX, float32 (baseline - barHeight - 18))
+        g.DrawString(letter, font, textBrush, centerX, float32 (baseline + 4)))
+
+let buildChart (students: Student list) : Panel =
+    let data = ClassStats.letterDistribution students
+    let panel = new Panel(Dock = DockStyle.Fill, BackColor = System.Drawing.Color.White)
+    panel.Paint.Add(fun e -> drawDistribution data e.Graphics panel.Width panel.Height)
+    panel.Resize.Add(fun _ -> panel.Invalidate())
+    panel
+
 let show (students: Student list) : unit =
     let stats = ClassStats.compute students
     use form =
         new Form(
             Text = "Class Reports",
             Width = 800,
-            Height = 700,
+            Height = 780,
             StartPosition = FormStartPosition.CenterParent
         )
 
     let layout =
-        new TableLayoutPanel(Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5)
-    layout.RowStyles.Add(RowStyle(SizeType.Absolute, 190.0f)) |> ignore
+        new TableLayoutPanel(Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 7)
+    layout.RowStyles.Add(RowStyle(SizeType.Absolute, 170.0f)) |> ignore
+    layout.RowStyles.Add(RowStyle(SizeType.Absolute, 28.0f)) |> ignore
+    layout.RowStyles.Add(RowStyle(SizeType.Percent, 25.0f)) |> ignore
     layout.RowStyles.Add(RowStyle(SizeType.Absolute, 28.0f)) |> ignore
     layout.RowStyles.Add(RowStyle(SizeType.Percent, 40.0f)) |> ignore
     layout.RowStyles.Add(RowStyle(SizeType.Absolute, 28.0f)) |> ignore
-    layout.RowStyles.Add(RowStyle(SizeType.Percent, 60.0f)) |> ignore
+    layout.RowStyles.Add(RowStyle(SizeType.Percent, 35.0f)) |> ignore
 
     layout.Controls.Add(buildOverviewLabel stats, 0, 0)
     layout.Controls.Add(buildTitle "Subject statistics", 0, 1)
     layout.Controls.Add(buildGrid subjectHeaders (subjectRows stats), 0, 2)
     layout.Controls.Add(buildTitle "Student ranking", 0, 3)
     layout.Controls.Add(buildGrid rankHeaders (rankRows students), 0, 4)
+    layout.Controls.Add(buildTitle "Grade distribution (A..F)", 0, 5)
+    layout.Controls.Add(buildChart students, 0, 6)
 
     form.Controls.Add layout
     form.ShowDialog() |> ignore
