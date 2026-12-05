@@ -174,3 +174,7 @@ let ``repository functions do not change the original list`` () =
 let ``letterDistribution always lists all letters`` () =
     let labels = ClassStats.letterDistribution [] |> List.map fst
     Assert.Equal<string list>(letters, labels)
+
+[<Fact>]
+let ``subjectRows on empty stats is empty`` () =
+    Assert.Empty(ReportsForm.subjectRows emptyStats)
