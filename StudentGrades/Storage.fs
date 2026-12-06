@@ -1,22 +1,23 @@
+
 // ============================================================
 // File:     Storage.fs
-// Owner:    Sara   (only the owner edits this file)
+// Owner:    Sara
 // Reviewer: Aya
-// Task:     Save / load students from file, plus sampleStudents (6+). All I/O lives here only.
+// Task:     Save / load students using JSON.
 // Branch:   feature/sara-storage
-// Contract: signatures are fixed by the team plan, section 5. Do not change them.
+// Contract: Signatures remain unchanged.
 // ============================================================
 
 module Storage
+
 open Models
 open System
 open System.Globalization
 open System.IO
-open System.Text
+open System.Text.Json
 
 let defaultPath : string =
-    System.IO.Path.Combine(System.AppContext.BaseDirectory, "students.csv")
-
+    Path.Combine(AppContext.BaseDirectory, "students.json")
 
 let sampleStudents : Student list =
     [ { Id = 1; Name = "Ahmed Hassan"
@@ -31,58 +32,57 @@ let sampleStudents : Student list =
         Grades = [ { Subject = "Math"; Score = 40.0 }; { Subject = "Physics"; Score = 35.0 }; { Subject = "English"; Score = 48.0 } ] }
       { Id = 6; Name = "Nour Ibrahim"
         Grades = [ { Subject = "Math"; Score = 85.0 }; { Subject = "Physics"; Score = 90.0 }; { Subject = "English"; Score = 79.0 } ] } ]
-let private encodeText (value: string) =
-    Convert.ToBase64String(Encoding.UTF8.GetBytes(value))
 
-let private decodeText (value: string) =
-    Encoding.UTF8.GetString(Convert.FromBase64String(value))
-
-let private studentToLine (student: Student) =
-    let gradeFields =
+// Convert one student into a JSON object.
+let private studentToJson (student: Student) =
+    let grades =
         student.Grades
-        |> List.collect (fun grade ->
-            [ encodeText grade.Subject
-              grade.Score.ToString("R", CultureInfo.InvariantCulture) ])
+        |> List.map (fun grade ->
+            sprintf
+                """{"Subject":%s,"Score":%s}"""
+                (JsonSerializer.Serialize(grade.Subject))
+                (grade.Score.ToString("R", CultureInfo.InvariantCulture)))
+        |> String.concat ","
 
-    String.concat "," ([ string student.Id; encodeText student.Name ] @ gradeFields)
+    sprintf
+        """{"Id":%d,"Name":%s,"Grades":[%s]}"""
+        student.Id
+        (JsonSerializer.Serialize(student.Name))
+        grades
+
+// Convert one JSON student object into a Student record.
+let private parseStudent (element: JsonElement) : Student =
+    let id =
+        element.GetProperty("Id").GetInt32()
+
+    let name =
+        element.GetProperty("Name").GetString()
+
+    let grades =
+        element.GetProperty("Grades").EnumerateArray()
+        |> Seq.map (fun gradeElement ->
+            { Subject = gradeElement.GetProperty("Subject").GetString()
+              Score = gradeElement.GetProperty("Score").GetDouble() })
+        |> Seq.toList
+
+    { Id = id; Name = name; Grades = grades }
 
 let saveStudents (path: string) (students: Student list) : Result<unit, string> =
     if String.IsNullOrWhiteSpace path then
         Error "File path cannot be empty."
     else
         try
-            let lines =
+            let json =
                 students
-                |> List.map studentToLine
+                |> List.map studentToJson
+                |> String.concat ","
+                |> sprintf "[%s]"
 
-            File.WriteAllLines(path, lines)
+            File.WriteAllText(path, json)
 
             Ok ()
         with ex ->
             Error $"Could not save students: {ex.Message}"
-
-let private parseStudentLine (line: string) : Student =
-    let fields = line.Split([| ',' |])
-
-    if fields.Length < 2 || (fields.Length - 2) % 2 <> 0 then
-        failwith "Invalid student row format."
-
-    let id =
-        Int32.Parse(fields[0], CultureInfo.InvariantCulture)
-
-    let name =
-        decodeText fields[1]
-
-    let grades =
-        fields
-        |> Array.skip 2
-        |> Array.chunkBySize 2
-        |> Array.map (fun pair ->
-            { Subject = decodeText pair[0]
-              Score = Double.Parse(pair[1], CultureInfo.InvariantCulture) })
-        |> Array.toList
-
-    { Id = id; Name = name; Grades = grades }
 
 let loadStudents (path: string) : Result<Student list, string> =
     if String.IsNullOrWhiteSpace path then
@@ -92,12 +92,13 @@ let loadStudents (path: string) : Result<Student list, string> =
             if not (File.Exists(path)) then
                 Ok sampleStudents
             else
+                use document = JsonDocument.Parse(File.ReadAllText(path))
+
                 let students =
-                    File.ReadAllLines(path)
-                    |> Array.filter (fun line -> not (String.IsNullOrWhiteSpace line))
-                    |> Array.map parseStudentLine
-                    |> Array.toList
+                    document.RootElement.EnumerateArray()
+                    |> Seq.map parseStudent
+                    |> Seq.toList
 
                 Ok students
         with ex ->
-            Error$"Could not load students: {ex.Message}"
+            Error $"Could not load students: {ex.Message}"
