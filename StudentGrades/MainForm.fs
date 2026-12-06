@@ -5,7 +5,7 @@
 // Task:     Main window: grid, search, Add / Edit / Delete / Reports / Save, Viewer restrictions, auto-save.
 // Branch:   feature/haidy-main-form
 // Contract: signatures are fixed by the team plan, section 5. Do not change them.
-// Mocks:    Replace each MOCK body, remove its // MOCK line. Run: git grep -n MOCK MainForm.fs  (must be empty before the final PR)
+// Mocks:    none (all functions implemented)
 // ============================================================
 
 module MainForm
@@ -24,7 +24,7 @@ let private toRow (s: StudentSummary) : obj[] =
 let private makeButton (text: string) =
     new Button(Text = text, Width = 90, Height = 30)
 
-// MOCK
+
 let create (user: User) : Form =
     let form =
         new Form(
