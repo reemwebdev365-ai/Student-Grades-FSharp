@@ -1,6 +1,6 @@
 // ============================================================
 // File:     StudentStats.fs
-// Owner:    Aya   (only the owner edits this file)
+// Owner:    Aya
 // Reviewer: Sara
 // Branch:   feature/aya-student-stats
 // ============================================================
