@@ -130,6 +130,34 @@ let create (user: User) : Form =
                     | Ok updated -> applyChange updated
                     | Error msg -> showError msg)
 
+    addBtn.Click.Add(fun _ ->
+        if not (Auth.canModify user.Role) then
+            showError "You do not have permission to add students."
+        else
+            match StudentDialog.showAdd students.Value with
+            | None -> ()
+            | Some student ->
+                match Repository.addStudent student students.Value with
+                | Ok updated -> applyChange updated
+                | Error msg -> showError msg)
+
+    editBtn.Click.Add(fun _ ->
+        if not (Auth.canModify user.Role) then
+            showError "You do not have permission to edit students."
+        else
+            match selectedId () with
+            | None -> showError "Please select a student first."
+            | Some id ->
+                match Repository.findById id students.Value with
+                | None -> showError "Student not found."
+                | Some current ->
+                    match StudentDialog.showEdit current students.Value with
+                    | None -> ()
+                    | Some edited ->
+                        match Repository.editStudent edited students.Value with
+                        | Ok updated -> applyChange updated
+                        | Error msg -> showError msg)
+
     saveBtn.Click.Add(fun _ ->
         match Storage.saveStudents Storage.defaultPath students.Value with
         | Ok () ->
