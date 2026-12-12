@@ -11,7 +11,7 @@
 module ClassStats
 open Models
 
-// Class average
+// Calculates the average of all students' individual averages.
 let classAverage (students: Student list) : float =
     match students with
     | [] -> 0.0
@@ -19,7 +19,7 @@ let classAverage (students: Student list) : float =
         students
         |> List.averageBy StudentStats.average
 
-// Number of students who passed and failed
+// Counts the number of students who passed and failed.
 let passFailCounts (students: Student list) : int * int =
     let summaries = StudentStats.summarizeAll students
 
@@ -32,7 +32,7 @@ let passFailCounts (students: Student list) : int * int =
 
     (passCount, failCount)
 
-// Percentage of students who passed
+// Calculates the percentage of students who passed
 let passRate (students: Student list) : float =
     match students with
     | [] -> 0.0
@@ -40,7 +40,7 @@ let passRate (students: Student list) : float =
         let (passCount, _) = passFailCounts students
         (float passCount / float students.Length) * 100.0
 
-// Percentage of students who failed
+// Calculates the percentage of students who failed
 let failRate (students: Student list) : float =
     match students with
     | [] -> 0.0
@@ -48,25 +48,33 @@ let failRate (students: Student list) : float =
         let (_, failCount) = passFailCounts students
         (float failCount / float students.Length) * 100.0
 
-// Highest grade in the class
+// Finds the highest grade across all students and returns its student.
 let highestGrade (students: Student list) : (Student * Grade) option =
-    students
-    |> List.collect (fun student ->
-        student.Grades
-        |> List.map (fun grade -> (student, grade)))
-    |> List.sortByDescending (fun (_, grade) -> grade.Score)
-    |> List.tryHead
+    let pairs =
+        students
+        |> List.collect (fun student ->
+            student.Grades
+            |> List.map (fun grade -> (student, grade)))
 
-// Lowest grade in the class
+    match pairs with
+    | [] -> None
+    | pairs ->
+        Some (pairs |> List.maxBy (fun (_, grade) -> grade.Score))
+
+// Finds the lowest grade across all students and returns its student.
 let lowestGrade (students: Student list) : (Student * Grade) option =
-    students
-    |> List.collect (fun student ->
-        student.Grades
-        |> List.map (fun grade -> (student, grade)))
-    |> List.sortBy (fun (_, grade) -> grade.Score)
-    |> List.tryHead
+    let pairs =
+        students
+        |> List.collect (fun student ->
+            student.Grades
+            |> List.map (fun grade -> (student, grade)))
 
-// Statistics for every subject
+    match pairs with
+    | [] -> None
+    | pairs ->
+        Some (pairs |> List.minBy (fun (_, grade) -> grade.Score))
+
+// Calculates the average, highest, and lowest grade for each subject.
 let subjectStats (students: Student list) : SubjectStats list =
     students
     |> List.collect (fun student ->
@@ -85,7 +93,7 @@ let subjectStats (students: Student list) : SubjectStats list =
             SubjectLowest = List.min scores
         })
 
-// Count students in each letter-grade category
+// Counts how many students received each letter grade.
 let letterDistribution (students: Student list) : (string * int) list =
     let summaries = StudentStats.summarizeAll students
 
@@ -98,7 +106,7 @@ let letterDistribution (students: Student list) : (string * int) list =
 
         (letter, count))
 
-// Calculate all class statistics
+// Combines all class statistics into one ClassStatistics record.
 let compute (students: Student list) : ClassStatistics =
     let (passCount, failCount) = passFailCounts students
 
