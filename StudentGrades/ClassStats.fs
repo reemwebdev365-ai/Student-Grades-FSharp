@@ -50,21 +50,29 @@ let failRate (students: Student list) : float =
 
 // Finds the highest grade across all students and returns its student.
 let highestGrade (students: Student list) : (Student * Grade) option =
-    students
-    |> List.collect (fun student ->
-        student.Grades
-        |> List.map (fun grade -> (student, grade)))
-    |> List.sortByDescending (fun (_, grade) -> grade.Score)
-    |> List.tryHead
+    let pairs =
+        students
+        |> List.collect (fun student ->
+            student.Grades
+            |> List.map (fun grade -> (student, grade)))
+
+    match pairs with
+    | [] -> None
+    | pairs ->
+        Some (pairs |> List.maxBy (fun (_, grade) -> grade.Score))
 
 // Finds the lowest grade across all students and returns its student.
 let lowestGrade (students: Student list) : (Student * Grade) option =
-    students
-    |> List.collect (fun student ->
-        student.Grades
-        |> List.map (fun grade -> (student, grade)))
-    |> List.sortBy (fun (_, grade) -> grade.Score)
-    |> List.tryHead
+    let pairs =
+        students
+        |> List.collect (fun student ->
+            student.Grades
+            |> List.map (fun grade -> (student, grade)))
+
+    match pairs with
+    | [] -> None
+    | pairs ->
+        Some (pairs |> List.minBy (fun (_, grade) -> grade.Score))
 
 // Calculates the average, highest, and lowest grade for each subject.
 let subjectStats (students: Student list) : SubjectStats list =
