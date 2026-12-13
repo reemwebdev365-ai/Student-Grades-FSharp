@@ -1,43 +1,117 @@
 // ============================================================
 // File:     Validation.fs
-// Owner:    Donia   (only the owner edits this file)
+// Owner:    Dania   (only the owner edits this file)
 // Reviewer: Asmaa
 // Task:     Input validation: ID, name, score, grades, new/edited student, text parsing. Returns Result, never throws.
-// Branch:   feature/donia-validation-auth
+// Branch:   feature/dania-validation-auth
 // Contract: signatures are fixed by the team plan, section 5. Do not change them.
-// Mocks:    Replace each MOCK body, remove its // MOCK line. Run: git grep -n MOCK Validation.fs  (must be empty before the final PR)
 // ============================================================
 
 module Validation
 
+open System
+open System.Globalization
 open Models
 
-// MOCK
-let validateId (existing: Student list) (id: int) : Result<int, string> = Ok id
+/// Safely trims leading and trailing whitespace from a string, returning an empty string if null.
+let private clean (text: string) : string =
+    if isNull text then "" else text.Trim()
 
-// MOCK
-let validateName (name: string) : Result<string, string> = Ok name
+/// Combines a list of Result values into a single Result containing a list of values.
+/// Short-circuits on the first Error encountered in list order.
+let private sequenceResults (results: Result<'a, string> list) : Result<'a list, string> =
+    List.foldBack
+        (fun r acc ->
+            match r, acc with
+            | Error e, _ -> Error e
+            | _, Error e -> Error e
+            | Ok v, Ok vs -> Ok (v :: vs))
+        results
+        (Ok [])
 
-// MOCK
-let validateScore (score: float) : Result<float, string> = Ok score
+//  parsing 
 
-// MOCK
-let validateGrades (grades: Grade list) : Result<Grade list, string> = Ok grades
-
-// MOCK
-let validateNewStudent (existing: Student list) (student: Student) : Result<Student, string> = Ok student
-
-// MOCK
-let validateEditedStudent (student: Student) : Result<Student, string> = Ok student
-
-// MOCK
+/// Parses a raw text input into a 32-bit integer ID after trimming whitespace.
+/// Returns Ok id if valid, or Error with a user-friendly message if parsing fails.
 let tryParseId (text: string) : Result<int, string> =
-    match System.Int32.TryParse text with
+    let t : string = clean text
+    match Int32.TryParse t with
     | true, v -> Ok v
-    | _ -> Error "ID must be a whole number"
+    | _ -> Error "ID must be a whole number."
 
-// MOCK
+/// Parses a raw text input into a floating-point score using InvariantCulture (dot decimal separator).
+/// Returns Ok score if valid, or Error with a descriptive message if parsing fails.
 let tryParseScore (text: string) : Result<float, string> =
-    match System.Double.TryParse text with
+    let t : string = clean text
+    match Double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture) with
     | true, v -> Ok v
-    | _ -> Error "Score must be a number"
+    | _ -> Error "Score must be a number."
+
+// single-field validation 
+
+/// Validates that a student ID is strictly positive (> 0) and does not already exist in the student list.
+let validateId (existing: Student list) (id: int) : Result<int, string> =
+    match id with
+    | i when i <= 0 -> Error "ID must be greater than 0."
+    | i when existing |> List.exists (fun s -> s.Id = i) -> Error "This ID is already used by another student."
+    | i -> Ok i
+
+/// Validates that a student name is non-empty after trimming and does not exceed maxNameLength.
+/// Returns the trimmed name on success.
+let validateName (name: string) : Result<string, string> =
+    match clean name with
+    | "" -> Error "Name cannot be empty."
+    | n when n.Length > maxNameLength ->
+        Error (sprintf "Name cannot be longer than %d characters." maxNameLength)
+    | n -> Ok n
+
+/// Validates that a numeric score is not NaN and falls within [minScore, maxScore].
+let validateScore (score: float) : Result<float, string> =
+    match score with
+    | s when Double.IsNaN s || s < minScore || s > maxScore ->
+        Error (sprintf "Score must be between %g and %g." minScore maxScore)
+    | s -> Ok s
+
+// grades list 
+
+/// Validates a student's list of grades: ensures at least one grade exists, no subject names are empty,
+/// no duplicate subjects exist (case-insensitive), and every individual score is within valid bounds.
+let validateGrades (grades: Grade list) : Result<Grade list, string> =
+    let subjectKeys =
+        grades |> List.map (fun g -> (clean g.Subject).ToLowerInvariant())
+
+    let hasDuplicate =
+        (subjectKeys |> List.distinct |> List.length) <> List.length subjectKeys
+
+    match grades with
+    | [] -> Error "At least one grade is required."
+    | _ when subjectKeys |> List.exists (fun k -> k = "") -> Error "Subject name cannot be empty."
+    | _ when hasDuplicate -> Error "Duplicate subject names are not allowed."
+    | _ ->
+        grades
+        |> List.map (fun g ->
+            let subject = clean g.Subject
+            validateScore g.Score
+            |> Result.map (fun s -> { Subject = subject; Score = s })
+            |> Result.mapError (fun e -> sprintf "%s: %s" subject e))
+        |> sequenceResults
+
+// whole student 
+
+/// Validates name + grades and rebuilds the student record with the cleaned values.
+let private validateRest (student: Student) : Result<Student, string> =
+    validateName student.Name
+    |> Result.bind (fun name ->
+        validateGrades student.Grades
+        |> Result.map (fun grades -> { student with Name = name; Grades = grades }))
+
+/// Validates a brand-new student record, enforcing ID uniqueness against the existing student list.
+let validateNewStudent (existing: Student list) (student: Student) : Result<Student, string> =
+    validateId existing student.Id
+    |> Result.bind (fun _ -> validateRest student)
+
+/// Validates an edited student record, checking that ID > 0 without failing on its own existing ID.
+let validateEditedStudent (student: Student) : Result<Student, string> =
+    // empty list: only checks Id > 0 (the ID itself may stay the same)
+    validateId [] student.Id
+    |> Result.bind (fun _ -> validateRest student)
