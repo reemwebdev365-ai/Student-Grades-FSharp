@@ -12,15 +12,31 @@ A desktop application for managing students and their subject grades. It stores 
 - **Reports window**: number of students, class average, pass and fail counts and rates, highest and lowest grade (student, subject, score), top student, per-subject statistics, a ranking table, and an A–F grade distribution chart.
 - **Persistence**: data is saved as JSON and loaded on start. If no file exists, 6 sample students are loaded.
 
+
 ## Screenshots
 
-| Login | Main window |
-| --- | --- |
-| ![Login](docs/images/login.png) | ![Main window](docs/images/main.png) |
-
-| Add student | Reports |
-| --- | --- |
-| ![Add student](docs/images/add.png) | ![Reports](docs/images/reports.png) |
+<table>
+  <tr>
+    <td valign="top" align="center">
+      <img src="docs/images/login.png" alt="Login" width="380"><br>
+      <sub><b>Login</b>: Admin or Viewer, 3 attempts, username not case-sensitive</sub>
+    </td>
+    <td valign="top" align="center">
+      <img src="docs/images/main.png" alt="Main window" width="380"><br>
+      <sub><b>Main window</b>: grid, live search, Add / Edit / Delete / Reports / Save</sub>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top" align="center">
+      <img src="docs/images/add.png" alt="Add student" width="380"><br>
+      <sub><b>Add student</b>: ID, name and subject scores, with validation messages</sub>
+    </td>
+    <td valign="top" align="center">
+      <img src="docs/images/reports.png" alt="Reports" width="380"><br>
+      <sub><b>Reports</b>: class statistics, subject table, ranking and A–F chart</sub>
+    </td>
+  </tr>
+</table>
 
 ## Requirements
 
