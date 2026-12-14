@@ -15,26 +15,13 @@ A desktop application for managing students and their subject grades. It stores 
 
 ## Screenshots
 
-## Screenshots
+| Login | Main window |
+| --- | --- |
+| ![Login](docs/images/login.png) | ![Main window](docs/images/main.png) |
 
-<table>
-  <tr>
-    <td align="center" valign="bottom"><img src="docs/images/login.png" alt="Login" height="300"></td>
-    <td align="center" valign="bottom"><img src="docs/images/main.png" alt="Main window" height="300"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Login</b>: Admin or Viewer, 3 attempts, username not case-sensitive</sub></td>
-    <td align="center"><sub><b>Main window</b>: grid, live search, Add / Edit / Delete / Reports / Save</sub></td>
-  </tr>
-  <tr>
-    <td align="center" valign="bottom"><img src="docs/images/add.png" alt="Add student" height="300"></td>
-    <td align="center" valign="bottom"><img src="docs/images/reports.png" alt="Reports" height="300"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Add student</b>: ID, name and subject scores, with validation messages</sub></td>
-    <td align="center"><sub><b>Reports</b>: class statistics, subject table, ranking and A–F chart</sub></td>
-  </tr>
-</table>
+| Add student | Reports |
+| --- | --- |
+| ![Add student](docs/images/add.png) | ![Reports](docs/images/reports.png) |
 
 ## Requirements
 
