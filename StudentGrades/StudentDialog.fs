@@ -82,14 +82,6 @@ let showDialog
     match existingStudent with
     | Some s -> txtName.Text <- s.Name
     | None -> ()
-    // ensures the student name is not empty and contains only letters.
-    let validateName (name: string) : Result<string, string> =
-        if String.IsNullOrWhiteSpace(name) then
-            Error "Name cannot be empty."
-        elif ((String.exists(fun charCheck -> Char.IsDigit charCheck) name) || (String.exists(fun charCheck -> Char.IsSymbol charCheck) name) || (String.exists(fun charCheck -> Char.IsPunctuation charCheck) name)) then
-            Error "Name should contain letters only."
-        else
-            Ok name
 
     // --- Subjects & Scores section header + Add Subject button ---
     let subjectsHeader =
@@ -310,12 +302,12 @@ let showDialog
             |> List.map (fun controls ->
                 (controls.TxtSubject.Text, controls.TxtScore.Text))
 
-        let validationResult =
+        let validateForm =
             match tryParseId (txtId.Text.Trim()) with
             | Error msg -> Error msg
             | Ok parsedId ->
                 let currentStudentId = existingStudent |> Option.map (fun student -> student.Id)
-                let idCheck = Validation.checkValidId existingStudents parsedId currentStudentId
+                let idCheck = checkValidId existingStudents parsedId currentStudentId
 
                 match idCheck with
                 | Error msg -> Error msg
@@ -323,7 +315,7 @@ let showDialog
                     match validateName (txtName.Text.Trim()) with
                     | Error msg -> Error msg
                     | Ok validName ->
-                        match Validation.parseAndValidateGrades rowsData with
+                        match parseAndValidateGrades rowsData with
                         | Error msg -> Error msg
                         | Ok validGrades ->
                             let candidate =
@@ -336,7 +328,7 @@ let showDialog
                             else
                                 validateNewStudent existingStudents candidate
 
-        match validationResult with
+        match validateForm with
         | Error errMsg ->
             MessageBox.Show(
                 form,
