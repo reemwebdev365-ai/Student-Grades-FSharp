@@ -65,11 +65,19 @@ let checkValidId (existing: Student list) (id: int) (currentStudentId: int optio
     else
         Ok id
 
-/// Validates that a student name is non-empty after trimming and does not exceed maxNameLength.
+/// Validates that a student name is non-empty after trimming, contains letters only, and does not exceed maxNameLength.
 /// Returns the trimmed name on success.
 let validateName (name: string) : Result<string, string> =
     match clean name with
     | "" -> Error "Name cannot be empty."
+    | n when
+        String.exists
+            (fun charCheck ->
+                Char.IsDigit charCheck
+                || Char.IsSymbol charCheck
+                || Char.IsPunctuation charCheck)
+            n ->
+        Error "Name should contain letters only."
     | n when n.Length > maxNameLength ->
         Error (sprintf "Name cannot be longer than %d characters." maxNameLength)
     | n -> Ok n
