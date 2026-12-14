@@ -56,6 +56,15 @@ let validateId (existing: Student list) (id: int) : Result<int, string> =
     | i when existing |> List.exists (fun s -> s.Id = i) -> Error "This ID is already used by another student."
     | i -> Ok i
 
+/// Validates that a student ID is positive and unique, excluding the current student's ID during edits.
+let checkValidId (existing: Student list) (id: int) (currentStudentId: int option) : Result<int, string> =
+    if id <= 0 then
+        Error "Invalid student ID"
+    elif List.exists (fun s -> s.Id = id && Some s.Id <> currentStudentId) existing then
+        Error "A student with this ID already exists."
+    else
+        Ok id
+
 /// Validates that a student name is non-empty after trimming and does not exceed maxNameLength.
 /// Returns the trimmed name on success.
 let validateName (name: string) : Result<string, string> =
@@ -95,6 +104,44 @@ let validateGrades (grades: Grade list) : Result<Grade list, string> =
             |> Result.map (fun s -> { Subject = subject; Score = s })
             |> Result.mapError (fun e -> sprintf "%s: %s" subject e))
         |> sequenceResults
+
+/// Parses and validates all repeatable (Subject, Score) rows.
+let parseAndValidateGrades
+    (rows: (string * string) list)
+    : Result<Grade list, string> =
+    let rec addingGrades acc remaining =
+        match remaining with
+        | [] -> Ok (List.rev acc)
+        | (subjRaw, scoreRaw) :: rest ->
+            let subj = clean subjRaw
+            let scoreStr = clean scoreRaw
+            if String.IsNullOrWhiteSpace(subj) && String.IsNullOrWhiteSpace(scoreStr) then
+                // Skip completely blank optional rows
+                addingGrades acc rest
+            elif String.IsNullOrWhiteSpace(subj) then
+                Error "Each entered score must have a subject name."
+                // checks whether the subject name is only numbers or symbols to ensure the subject name contains atleast one letter
+            elif not (String.exists(fun charCheck -> Char.IsLetter charCheck) subj) then
+                Error "Subject name must contain letters"
+            else
+                match tryParseScore scoreStr with
+                | Error msg -> Error (sprintf "Subject '%s': %s" subj msg)
+                | Ok score when
+                    System.Double.IsNaN score
+                    || System.Double.IsInfinity score
+                    || score < minScore
+                    || score > maxScore ->
+                    Error (sprintf "Subject '%s': Score must be between %.0f and %.0f." subj minScore maxScore)
+                | Ok score ->
+                    match validateScore score with
+                    | Error msg -> Error (sprintf "Subject '%s': %s" subj msg)
+                    | Ok validScore ->
+                        addingGrades ({ Subject = subj; Score = validScore } :: acc) rest
+
+    match addingGrades [] rows with
+    | Error msg -> Error msg
+    | Ok [] -> Error "Enter at least one subject and score."
+    | Ok grades -> validateGrades grades
 
 // whole student 
 

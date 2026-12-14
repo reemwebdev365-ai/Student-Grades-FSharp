@@ -1,7 +1,7 @@
 // ============================================================
 // File:     ClassStats.fs
 // Owner:    Asmaa   (only the owner edits this file)
-// Reviewer: Donia
+// Reviewer: Dania
 // Task:     Class statistics: class average, pass/fail counts and rates, highest/lowest grade, subject stats, letter distribution, compute.
 // Branch:   feature/asmaa-class-stats
 // Contract: signatures are fixed by the team plan, section 5. Do not change them.
