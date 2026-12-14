@@ -3,7 +3,7 @@
 // Owner:    Dania   (only the owner edits this file)
 // Reviewer: Asmaa
 // Task:     Input validation: ID, name, score, grades, new/edited student, text parsing. Returns Result, never throws.
-// Branch:   feature/dania-validation-auth
+// Branch:   feature/dania-validation-update
 // Contract: signatures are fixed by the team plan, section 5. Do not change them.
 // ============================================================
 
@@ -58,14 +58,11 @@ let validateId (existing: Student list) (id: int) : Result<int, string> =
 
 /// Validates that a student ID is positive and unique, excluding the current student's ID during edits.
 let checkValidId (existing: Student list) (id: int) (currentStudentId: int option) : Result<int, string> =
-    if id <= 0 then
-        Error "Invalid student ID"
-    elif List.exists (fun s -> s.Id = id && Some s.Id <> currentStudentId) existing then
-        Error "A student with this ID already exists."
-    else
-        Ok id
+    existing
+    |> List.filter (fun s -> Some s.Id <> currentStudentId)
+    |> fun others -> validateId others id
 
-/// Validates that a student name is non-empty after trimming, contains letters only, and does not exceed maxNameLength.
+/// Validates that a student name is non-empty after trimming, contains letters and spaces only, and does not exceed maxNameLength.
 /// Returns the trimmed name on success.
 let validateName (name: string) : Result<string, string> =
     match clean name with
@@ -77,7 +74,7 @@ let validateName (name: string) : Result<string, string> =
                 || Char.IsSymbol charCheck
                 || Char.IsPunctuation charCheck)
             n ->
-        Error "Name should contain letters only."
+        Error "Name should contain letters and spaces only."
     | n when n.Length > maxNameLength ->
         Error (sprintf "Name cannot be longer than %d characters." maxNameLength)
     | n -> Ok n
@@ -128,18 +125,12 @@ let parseAndValidateGrades
                 addingGrades acc rest
             elif String.IsNullOrWhiteSpace(subj) then
                 Error "Each entered score must have a subject name."
-                // checks whether the subject name is only numbers or symbols to ensure the subject name contains atleast one letter
-            elif not (String.exists(fun charCheck -> Char.IsLetter charCheck) subj) then
-                Error "Subject name must contain letters"
+            // Ensure the subject name contains at least one letter (not only digits or symbols)
+            elif not (String.exists (fun charCheck -> Char.IsLetter charCheck) subj) then
+                Error "Subject name must contain letters."
             else
                 match tryParseScore scoreStr with
                 | Error msg -> Error (sprintf "Subject '%s': %s" subj msg)
-                | Ok score when
-                    System.Double.IsNaN score
-                    || System.Double.IsInfinity score
-                    || score < minScore
-                    || score > maxScore ->
-                    Error (sprintf "Subject '%s': Score must be between %.0f and %.0f." subj minScore maxScore)
                 | Ok score ->
                     match validateScore score with
                     | Error msg -> Error (sprintf "Subject '%s': %s" subj msg)
