@@ -28,44 +28,6 @@ type private GradeRowControls =
       TxtScore: TextBox
       BtnRemove: Button }
 
-/// Parses and validates all repeatable (Subject, Score) rows.
-let private parseAndValidateGrades
-    (rows: (string * string) list)
-    : Result<Grade list, string> =
-    let rec addingGrades acc remaining =
-        match remaining with
-        | [] -> Ok (List.rev acc)
-        | (subjRaw, scoreRaw) :: rest ->
-            let subj = (subjRaw: string).Trim()
-            let scoreStr = (scoreRaw: string).Trim()
-            if String.IsNullOrWhiteSpace(subj) && String.IsNullOrWhiteSpace(scoreStr) then
-                // Skip completely blank optional rows
-                addingGrades acc rest
-            elif String.IsNullOrWhiteSpace(subj) then
-                Error "Each entered score must have a subject name."
-                // checks whether the subject name is only numbers or symbols to ensure the subject name contains atleast one letter
-            elif not (String.exists(fun charCheck -> Char.IsLetter charCheck) subj) then
-                Error "Subject name must contain letters"
-            else
-                match tryParseScore scoreStr with
-                | Error msg -> Error (sprintf "Subject '%s': %s" subj msg)
-                | Ok score when
-                    System.Double.IsNaN score
-                    || System.Double.IsInfinity score
-                    || score < minScore
-                    || score > maxScore ->
-                    Error (sprintf "Subject '%s': Score must be between %.0f and %.0f." subj minScore maxScore)
-                | Ok score ->
-                    match validateScore score with
-                    | Error msg -> Error (sprintf "Subject '%s': %s" subj msg)
-                    | Ok validScore ->
-                        addingGrades ({ Subject = subj; Score = validScore } :: acc) rest
-
-    match addingGrades [] rows with
-    | Error msg -> Error msg
-    | Ok [] -> Error "Enter at least one subject and score."
-    | Ok grades -> validateGrades grades
-
 // Prompts for confirmation before deleting a student.
 let confirmDelete (owner: IWin32Window) (student: Student) : int option =
     let msg =
@@ -113,13 +75,6 @@ let showDialog
 
     txtId.Text <- string initialId
     txtId.ReadOnly <- isEdit
-    let checkValidId (existing: Student list) (id: int) (currentStudentId: int option) : Result<int, string> =
-        if id <= 0 then
-            Error "Invalid student ID"
-        elif List.exists (fun s -> s.Id = id && Some s.Id <> currentStudentId) existing then
-            Error "A student with this ID already exists."
-        else
-            Ok id
 
     let nameLabel = new Label(Text = "Full Name:", Location = Point(24, 58), Size = Size(100, 24))
     let txtName = new TextBox(Location = Point(130, 54), Size = Size(365, 24))
@@ -127,14 +82,6 @@ let showDialog
     match existingStudent with
     | Some s -> txtName.Text <- s.Name
     | None -> ()
-    // ensures the student name is not empty and contains only letters.
-    let validateName (name: string) : Result<string, string> =
-        if String.IsNullOrWhiteSpace(name) then
-            Error "Name cannot be empty."
-        elif ((String.exists(fun charCheck -> Char.IsDigit charCheck) name) || (String.exists(fun charCheck -> Char.IsSymbol charCheck) name) || (String.exists(fun charCheck -> Char.IsPunctuation charCheck) name)) then
-            Error "Name should contain letters only."
-        else
-            Ok name
 
     // --- Subjects & Scores section header + Add Subject button ---
     let subjectsHeader =
@@ -355,7 +302,7 @@ let showDialog
             |> List.map (fun controls ->
                 (controls.TxtSubject.Text, controls.TxtScore.Text))
 
-        let validationResult =
+        let validateForm =
             match tryParseId (txtId.Text.Trim()) with
             | Error msg -> Error msg
             | Ok parsedId ->
@@ -381,7 +328,7 @@ let showDialog
                             else
                                 validateNewStudent existingStudents candidate
 
-        match validationResult with
+        match validateForm with
         | Error errMsg ->
             MessageBox.Show(
                 form,
