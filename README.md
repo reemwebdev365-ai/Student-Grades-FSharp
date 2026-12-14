@@ -15,28 +15,13 @@ A desktop application for managing students and their subject grades. It stores 
 
 ## Screenshots
 
-<table>
-  <tr>
-    <td valign="top" align="center">
-      <img src="docs/images/login.png" alt="Login" width="380"><br>
-      <sub><b>Login</b>: Admin or Viewer, 3 attempts, username not case-sensitive</sub>
-    </td>
-    <td valign="top" align="center">
-      <img src="docs/images/main.png" alt="Main window" width="380"><br>
-      <sub><b>Main window</b>: grid, live search, Add / Edit / Delete / Reports / Save</sub>
-    </td>
-  </tr>
-  <tr>
-    <td valign="top" align="center">
-      <img src="docs/images/add.png" alt="Add student" width="380"><br>
-      <sub><b>Add student</b>: ID, name and subject scores, with validation messages</sub>
-    </td>
-    <td valign="top" align="center">
-      <img src="docs/images/reports.png" alt="Reports" width="380"><br>
-      <sub><b>Reports</b>: class statistics, subject table, ranking and A–F chart</sub>
-    </td>
-  </tr>
-</table>
+| Login | Main window |
+| --- | --- |
+| ![Login](docs/images/login.png) | ![Main window](docs/images/main.png) |
+
+| Add student | Reports |
+| --- | --- |
+| ![Add student](docs/images/add.png) | ![Reports](docs/images/reports.png) |
 
 ## Requirements
 
